@@ -1,0 +1,22 @@
+# Media, outputs and local environments never go in git
+experiments/media/
+experiments/work/
+experiments/out/
+experiments/viz/
+experiments/envs/*/.venv/
+experiments/pyproject.toml
+experiments/uv.lock
+experiments/.venv/
+*.channelz/
+models/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Swift
+app/.build/
+app/.swiftpm/
+build/
+dist/
+*.xcodeproj/xcuserdata/
+.DS_Store
