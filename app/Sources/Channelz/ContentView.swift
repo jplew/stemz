@@ -31,6 +31,7 @@ struct ContentView: View {
             return true
         }
         .sheet(isPresented: $showExport) { ExportSheet() }
+        .sheet(item: $model.deriveRequest) { req in DeriveSheet(request: req) }
         .alert("Channelz", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

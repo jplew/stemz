@@ -18,6 +18,9 @@ The Phase 0 spike is done and the Phase 1 MVP works end to end:
   - mute, solo and gain per layer;
   - rename and recategorise layers;
   - an inspector showing the source, processing history and model inventory with licence status.
+- **Fix up (non-destructive derived layers):**
+  - **Keep only a time range**, with equal-power fades. For example: the original until the music starts, the footsteps from there on.
+  - **Ambience bed:** loop a clean region across the whole clip with crossfades, to replace ambience lost under music.
 - **Export:** a mix of what you hear, or each layer as its own file. WAV, AIFF, FLAC or MP3 at 44.1 or 48 kHz, optionally re-muxed onto
   the source video. Every file is reopened and verified.
 - **Offline:** processing commands block the network in-process. Model download is a separate, explicit step.
@@ -41,7 +44,7 @@ scripts/build_app.sh && open build/Channelz.app
 # or: build/Channelz.app/Contents/MacOS/Channelz --open path/to/clip.mp4
 ```
 
-Tests: `cd engine && uv run pytest -q` (16 tests) and `cd app && swift test` (11 tests).
+Tests: `cd engine && uv run pytest -q` (21 tests) and `cd app && swift test` (11 tests).
 
 Requirements: Apple Silicon, macOS 14 or later, Xcode 16 or later, `uv`, and FFmpeg (`brew install ffmpeg`).
 

@@ -84,6 +84,18 @@ def cmd_track(a):
     events.result("track", p.update_track(a.track_id, **changes))
 
 
+def cmd_bed(a):
+    from .derive import ambience_bed
+    p = _project(a.project)
+    events.result("bed", ambience_bed(p, a.track_id, a.start, a.end, crossfade_sec=a.crossfade, name=a.name))
+
+
+def cmd_window(a):
+    from .derive import time_window
+    p = _project(a.project)
+    events.result("window", time_window(p, a.track_id, a.start, a.end, fade_sec=a.fade, name=a.name))
+
+
 def cmd_models(a):
     if a.models_cmd == "list":
         events.result("models", {"modelsDir": str(models.models_dir()), "models": models.inventory()})
@@ -137,6 +149,18 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("project"); s.add_argument("track_id"); s.add_argument("--name"); s.add_argument("--category")
     s.add_argument("--gain-db", type=float); s.add_argument("--mute", choices=["on", "off"]); s.add_argument("--solo", choices=["on", "off"])
     s.set_defaults(fn=cmd_track, offline=True)
+
+    s = sub.add_parser("bed", help="Loop a clean region of a track into a full-length ambience bed")
+    s.add_argument("project"); s.add_argument("track_id")
+    s.add_argument("--start", type=float, required=True); s.add_argument("--end", type=float, required=True)
+    s.add_argument("--crossfade", type=float, default=0.5); s.add_argument("--name")
+    s.set_defaults(fn=cmd_bed, offline=True)
+
+    s = sub.add_parser("window", help="Copy of a track audible only between --start and --end (with fades)")
+    s.add_argument("project"); s.add_argument("track_id")
+    s.add_argument("--start", type=float); s.add_argument("--end", type=float)
+    s.add_argument("--fade", type=float, default=0.25); s.add_argument("--name")
+    s.set_defaults(fn=cmd_window, offline=True)
 
     s = sub.add_parser("models", help="Model inventory and downloads")
     ms = s.add_subparsers(dest="models_cmd", required=True)

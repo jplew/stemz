@@ -178,6 +178,12 @@ struct TrackRow: View {
             Button("Rename…") { editingName = track.name }
             Button("Solo Only This") { model.soloExclusive(track.id) }
             Button("Reset Gain") { model.setGain(0, for: track.id) }
+            Divider()
+            Button("Keep Only a Time Range…") { model.deriveRequest = DeriveRequest(kind: .window, track: track, now: model.currentTime, duration: model.duration) }
+                .disabled(model.isBusy)
+            Button("Make Ambience Bed from a Region…") { model.deriveRequest = DeriveRequest(kind: .bed, track: track, now: model.currentTime, duration: model.duration) }
+                .disabled(model.isBusy)
+            Divider()
             if let store = model.store {
                 Button("Show File in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([store.url(for: track.path)])

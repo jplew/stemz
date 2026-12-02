@@ -276,6 +276,21 @@ final class AppModel {
         }
     }
 
+    var deriveRequest: DeriveRequest?
+
+    /// Create a derived layer (time window or ambience bed) via the engine; the source layer is untouched.
+    func derive(_ r: DeriveRequest) {
+        guard let engine, let store else { return }
+        flushPersist()
+        var args = r.arguments
+        args.insert(contentsOf: [store.root.path, r.trackId], at: 1)
+        let finalArgs = args
+        startJob(r.kind == .bed ? "Building ambience bed" : "Creating time-range layer") {
+            _ = try await engine.run(finalArgs) { ev in Task { @MainActor in self.apply(ev) } }
+            if let m = try? store.load() { self.setProject(m, reloadAudio: true) }
+        }
+    }
+
     func export(_ o: ExportOptions) {
         guard let engine, let store, let project else { return }
         flushPersist()
