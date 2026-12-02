@@ -45,4 +45,27 @@ effects.
    "Other (music + ambience)", and users can rename them.
 4. Next model to evaluate: a dialogue/music/effects (DnR) model, to keep ambience and dialogue apart from music.
 
+## Follow-up: BandIt Plus, a film-trained speech/music/effects model (failed)
+
+I tested ZFTurbo's **BandIt Plus** checkpoint, trained on the DnR film dataset, because it should keep effects and ambience separate
+from music. Details:
+
+- Licence: MIT.
+- Reported DnR quality: 11.50 dB average (speech 15.64, music 9.18, effects 9.69).
+- Runner: `experiments/scripts/run_bandit_dnr.py`. It loads the model without MSST's training stack.
+
+| Clip | Result |
+|---|---|
+| Clip 2 | Everything went to `music`; `effects` was silent. |
+| Clip 1 | `effects` held the footsteps and wind until exactly 6.0 s, the model's 6-second chunk boundary, then dropped out. |
+| Input normalised to −20 or −14 dB RMS | Worse. `effects` started absorbing the music (−37 dB in the music window). |
+
+**Verdict:** this checkpoint doesn't generalise to Seedance-generated mixes. It's inconsistent from chunk to chunk and classifies footsteps
+as music. Demucs' `drums` layer is still the best footstep and effects extractor. The next candidates for keeping ambience separate from
+music:
+
+1. Meta SAM Audio, which separates by text prompt (e.g. "wind", "music").
+2. A DnR v3 or Banquet checkpoint.
+3. Generating ambience instead: for a constant bed, looping a clean region already works (the clip 1 hybrid).
+
 Audition files are in `experiments/out/audition/`, which is local only and gitignored.

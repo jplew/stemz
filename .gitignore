@@ -20,3 +20,5 @@ build/
 dist/
 *.xcodeproj/xcuserdata/
 .DS_Store
+experiments/envs/msst/repo/
+experiments/envs/msst/weights/
