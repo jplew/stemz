@@ -35,9 +35,23 @@ struct ExportOptions {
     var destination: URL?
 }
 
+enum Workspace: String, CaseIterable, Identifiable {
+    case review, layers
+    var id: String { rawValue }
+    var label: String { self == .review ? "Review" : "Layers" }
+}
+
 @Observable
 @MainActor
 final class AppModel {
+    // Review (primary surface): candidates rendered by an agent, compared against the video
+    var workspace: Workspace = .layers { didSet { if oldValue != workspace { applyVolumes() } } }
+    private(set) var reviewSelection = "trk_source"
+    var loudnessMatch = true { didSet { applyVolumes() } }
+    var loopRange: ProjectManifest.Variant.ListenRange?
+    private var watchTimer: Timer?
+    private var manifestDate: Date?
+
     // Project
     private(set) var store: ProjectStore?
     private(set) var project: ProjectManifest?
@@ -85,6 +99,10 @@ final class AppModel {
         return peak > 0.0001 ? 0.95 / peak : 1
     }
     var duration: Double { project?.durationSec ?? 0 }
+    var variants: [ProjectManifest.Variant] { project?.variants ?? [] }
+    /// Original first, then every variant in creation order (stable numbering for ⌘0…⌘9).
+    var candidateIds: [String] { ["trk_source"] + variants.map(\.id) }
+    var selectedVariant: ProjectManifest.Variant? { variants.first { $0.id == reviewSelection } }
     var hasVideo: Bool { project?.source.probe.hasVideo ?? false }
 
     var orderedTracks: [ProjectManifest.Track] {
@@ -160,6 +178,7 @@ final class AppModel {
             let manifest = try store.load()
             self.store = store
             setProject(manifest, reloadAudio: true)
+            startWatching()
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
         } catch {
             errorMessage = error.localizedDescription
@@ -169,13 +188,23 @@ final class AppModel {
     private func setProject(_ manifest: ProjectManifest, reloadAudio: Bool) {
         guard let store else { return }
         let previous = project
+        let wasPlaying = isPlaying, resumeAt = currentTime
+        let sameProject = previous?.id == manifest.id
         project = manifest
+        if !sameProject {
+            workspace = (manifest.variants ?? []).isEmpty ? .layers : .review
+            reviewSelection = manifest.variants?.first { $0.isPicked }?.id ?? manifest.variants?.first?.id ?? "trk_source"
+            loopRange = nil
+        } else if !candidateIds.contains(reviewSelection) {
+            reviewSelection = "trk_source"
+        }
         for t in manifest.tracks where mixer[t.id] == nil || previous == nil { mixer[t.id] = ChannelState(track: t) }
         mixer = mixer.filter { id, _ in manifest.tracks.contains { $0.id == id } }
         if reloadAudio {
             stopPlayback()
             do {
-                try playback.load(tracks: manifest.tracks.map { ($0.id, store.url(for: $0.path)) })
+                try playback.load(tracks: manifest.tracks.map { ($0.id, store.url(for: $0.path)) }
+                                  + (manifest.variants ?? []).map { ($0.id, store.url(for: $0.review.path)) })
             } catch {
                 errorMessage = "Could not load audio: \(error.localizedDescription)"
             }
@@ -187,18 +216,119 @@ final class AppModel {
                 videoPlayer = nil
             }
             applyVolumes()
-            computePeaks(for: manifest.tracks)
+            computePeaks(for: manifest.tracks.map { ($0.id, $0.path) } + (manifest.variants ?? []).map { ($0.id, $0.review.path) })
+            if sameProject {  // an external edit (agent) reloaded audio: keep the reviewer's place
+                seek(to: resumeAt)
+                if wasPlaying { startPlayback(from: resumeAt) }
+            }
+        }
+        applyVolumes()
+    }
+
+    // MARK: - Live reload (agents edit the project while it is open)
+
+    private func startWatching() {
+        watchTimer?.invalidate()
+        manifestDate = manifestModified()
+        watchTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkForExternalChanges() }
         }
     }
 
-    private func computePeaks(for tracks: [ProjectManifest.Track]) {
+    private func manifestModified() -> Date? {
+        guard let store else { return nil }
+        return (try? FileManager.default.attributesOfItem(atPath: store.manifestURL.path))?[.modificationDate] as? Date
+    }
+
+    private func checkForExternalChanges() {
+        guard job == nil, let store, let current = project else { return }
+        let date = manifestModified()
+        guard date != manifestDate else { return }
+        manifestDate = date
+        guard let m = try? store.load(), m != current else { return }
+        let audioChanged = m.tracks.map { "\($0.id)|\($0.path)" } != current.tracks.map { "\($0.id)|\($0.path)" }
+            || (m.variants ?? []).map { "\($0.id)|\($0.review.path)" } != (current.variants ?? []).map { "\($0.id)|\($0.review.path)" }
+        let newVariants = (m.variants ?? []).count > (current.variants ?? []).count
+        setProject(m, reloadAudio: audioChanged)
+        if newVariants { workspace = .review }
+    }
+
+    // MARK: - Review
+
+    func select(_ id: String) {
+        guard candidateIds.contains(id) else { return }
+        reviewSelection = id
+        if workspace != .review { workspace = .review }
+        applyVolumes()
+    }
+
+    func selectCandidate(number n: Int) {
+        let ids = candidateIds
+        if n < ids.count { select(ids[n]) }
+    }
+
+    func cycleCandidate(_ delta: Int) {
+        let ids = candidateIds
+        guard let i = ids.firstIndex(of: reviewSelection) else { return }
+        select(ids[(i + delta + ids.count) % ids.count])
+    }
+
+    func levelDb(_ id: String) -> Double? {
+        if let v = variants.first(where: { $0.id == id }), let r = v.review.rmsDb { return r }
+        guard let r = peaks[id]?.rmsDb, r.isFinite else { return nil }
+        return r
+    }
+
+    /// Gain (≤ 1) that brings every candidate down to the quietest one's level, so a louder
+    /// candidate never wins the comparison just by being louder.
+    func matchGain(_ id: String) -> Float {
+        guard loudnessMatch, let level = levelDb(id) else { return 1 }
+        let floor = candidateIds.compactMap(levelDb).min() ?? level
+        return Float(min(1, pow(10, (floor - level) / 20)))
+    }
+
+    func setStatus(_ status: String, for variantId: String) {
+        let current = variants.first { $0.id == variantId }?.status
+        runVariantSet(variantId, ["--status", current == status ? "candidate" : status])
+    }
+
+    func setReviewerNote(_ note: String, for variantId: String) {
+        runVariantSet(variantId, ["--reviewer-note", note])
+    }
+
+    private func runVariantSet(_ id: String, _ extra: [String]) {
+        guard let engine, let store, job == nil else { return }
+        flushPersist()
+        Task { @MainActor in
+            do {
+                _ = try await engine.run(["variant", "set", store.root.path, id] + extra)
+                if let m = try? store.load() { self.setProject(m, reloadAudio: false); self.manifestDate = self.manifestModified() }
+            } catch {
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func toggleLoop(_ range: ProjectManifest.Variant.ListenRange) {
+        if loopRange == range { loopRange = nil; return }
+        loopRange = range
+        startPlayback(from: range.start)
+    }
+
+    func revealVariant(_ v: ProjectManifest.Variant) {
         guard let store else { return }
-        for t in tracks where peaks[t.id] == nil {
+        let urls = (v.files ?? []).map { URL(fileURLWithPath: $0.path) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+        NSWorkspace.shared.activateFileViewerSelecting(urls.isEmpty ? [store.url(for: v.review.path)] : urls)
+    }
+
+    private func computePeaks(for items: [(id: String, path: String)]) {
+        guard let store else { return }
+        for t in items where peaks[t.id] == nil {
             let url = store.url(for: t.path)
             let id = t.id
             Task.detached(priority: .utility) {
                 let p = (try? WaveformPeaks.compute(url: url, buckets: 1600)) ?? .empty
-                await MainActor.run { self.peaks[id] = p }
+                await MainActor.run { self.peaks[id] = p; self.applyVolumes() }
             }
         }
     }
@@ -339,8 +469,15 @@ final class AppModel {
     }
 
     private func applyVolumes() {
-        for id in mixer.keys { playback.setVolume(Mixer.effectiveVolume(id, in: mixer), for: id) }
+        if workspace == .review {
+            for id in mixer.keys { playback.setVolume(id == "trk_source" && reviewSelection == id ? matchGain(id) : 0, for: id) }
+            for v in variants { playback.setVolume(v.id == reviewSelection ? matchGain(v.id) : 0, for: v.id) }
+        } else {
+            for id in mixer.keys { playback.setVolume(Mixer.effectiveVolume(id, in: mixer), for: id) }
+            for v in variants { playback.setVolume(0, for: v.id) }
+        }
     }
+
 
     func rename(_ id: String, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -426,6 +563,10 @@ final class AppModel {
 
     private func tick() {
         currentTime = playback.currentTime
+        if let loop = loopRange, currentTime >= loop.end {
+            startPlayback(from: loop.start)
+            return
+        }
         if currentTime >= duration - 0.001 {
             pausePlayback(); seek(to: duration)
             return

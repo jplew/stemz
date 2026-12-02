@@ -12,6 +12,8 @@ struct ContentView: View {
         Group {
             if model.project == nil {
                 WelcomeView()
+            } else if model.workspace == .review {
+                ReviewView()
             } else {
                 ProjectView()
                     .inspector(isPresented: $showInspector) {
@@ -46,8 +48,18 @@ struct ContentView: View {
                 .disabled(model.isBusy)
                 .help("Import a video or audio file (⌘O)")
         }
-        ToolbarItemGroup(placement: .primaryAction) {
+        ToolbarItem(placement: .principal) {
             if model.project != nil {
+                Picker("Workspace", selection: Bindable(model).workspace) {
+                    ForEach(Workspace.allCases) { w in Text(w.label).tag(w) }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 180)
+                .help("Review: compare candidates against the video. Layers: separated stems and manual edits.")
+            }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            if model.project != nil, model.workspace == .layers {
                 Picker("Model", selection: Bindable(model).selectedModel) {
                     ForEach(model.models) { m in
                         Text(m.installed ? m.name : "\(m.name) (not installed)").tag(m.name)

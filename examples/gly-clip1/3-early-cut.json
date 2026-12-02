@@ -1,0 +1,14 @@
+{
+  "name": "Earlier cut at 8.2 s + duck",
+  "note": "Leaves the original audio at 8.2 s, when the swell first turns tonal, with a tighter 0.15 s crossfade, plus the −18 dB duck. Removes the most music. Check that the last footstep (8.17 s) is still intact.",
+  "listen": [{"start": 7.6, "end": 8.8, "label": "last footstep"}, {"start": 8.2, "end": 9.8, "label": "leak"}],
+  "steps": [
+    {"id": "sep", "op": "separate", "model": "htdemucs"},
+    {"id": "pre", "op": "window", "track": "source", "end": 8.2, "fade": 0.15},
+    {"id": "steps", "op": "window", "track": "sep.drums", "start": 8.2, "fade": 0.15},
+    {"id": "duck", "op": "gain", "track": "steps", "start": 8.4, "end": 9.45, "db": -18, "fade": 0.08},
+    {"id": "bed", "op": "bed", "track": "sep.other", "start": 4.3, "end": 8.3},
+    {"id": "bed2", "op": "window", "track": "bed", "start": 8.2, "fade": 0.15}
+  ],
+  "mix": [{"track": "pre"}, {"track": "duck"}, {"track": "bed2"}]
+}

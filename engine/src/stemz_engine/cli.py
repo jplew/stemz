@@ -96,6 +96,96 @@ def cmd_window(a):
     events.result("window", time_window(p, a.track_id, a.start, a.end, fade_sec=a.fade, name=a.name))
 
 
+def cmd_gain(a):
+    from .derive import region_gain
+    p = _project(a.project)
+    events.result("gain", region_gain(p, a.track_id, a.start, a.end, a.db, fade_sec=a.fade, name=a.name))
+
+
+def cmd_variant(a):
+    from . import recipe as rc
+    p = _project(a.project)
+    if a.variant_cmd == "create":
+        rec = rc.create_variant(p, rc.load_recipe(a.recipe), name=a.name, note=a.note, deliverables=not a.no_deliverables)
+        events.result("variant", rec)
+    elif a.variant_cmd == "list":
+        vs = rc.variants(p)
+        events.result("variants", {"variants": vs if a.full else [rc.summary(v) for v in vs]})
+    elif a.variant_cmd == "show":
+        events.result("variant", rc.variant(p, a.variant_id))
+    elif a.variant_cmd == "set":
+        events.result("variant", rc.set_variant(p, a.variant_id, status=a.status, note=a.note,
+                                                reviewer_note=a.reviewer_note, name=a.name))
+    elif a.variant_cmd == "rm":
+        events.result("variant-rm", rc.remove_variant(p, a.variant_id))
+
+
+def cmd_analyze(a):
+    from .analyze import analyze
+    p = _project(a.project)
+    ids = a.tracks.split(",") if a.tracks else None
+    events.result("analyze", analyze(p, ids, regions=a.regions, hop_sec=a.hop, timeline=not a.no_timeline))
+
+
+def cmd_spectrogram(a):
+    from .analyze import spectrogram_png
+    p = _project(a.project)
+    ids = a.tracks.split(",")
+    out = a.out or str(p.abs(f"analysis/spectrogram_{'_'.join(ids)[:80]}.png"))
+    events.result("spectrogram", {"path": spectrogram_png(p, ids, out, start_sec=a.start, end_sec=a.end)})
+
+
+def _subparsers(ap: argparse.ArgumentParser, prefix: str = "") -> dict:
+    out = {}
+    for act in ap._actions:
+        if isinstance(act, argparse._SubParsersAction):
+            helps = {c.dest: c.help for c in act._choices_actions}
+            for name, sp in act.choices.items():
+                sp.description = sp.description or helps.get(name)
+                nested = _subparsers(sp, f"{prefix}{name} ")
+                out.update(nested if nested else {f"{prefix}{name}": sp})
+    return out
+
+
+def cmd_describe(a):
+    from .recipe import RECIPE_SCHEMA, STATUSES
+    commands = {}
+    for name, sp in _subparsers(build_parser()).items():
+        commands[name] = {"help": sp.description or "", "args": [
+            {"name": (act.option_strings[-1] if act.option_strings else act.dest),
+             "required": bool(act.required) or not act.option_strings,
+             "default": None if act.default is argparse.SUPPRESS else act.default,
+             "choices": list(act.choices) if act.choices and not isinstance(act.choices, dict) else None,
+             "help": act.help}
+            for act in sp._actions if not isinstance(act, (argparse._HelpAction, argparse._SubParsersAction))]}
+    events.result("describe", {
+        "engine": f"stemz {__version__}",
+        "protocol": "Every command prints JSON Lines (stage/progress/warning/log) and ends with one result or error event.",
+        "workflow": [
+            "create <video> -> project folder (*.stemz)",
+            "separate (or a separate step inside a recipe) -> stems",
+            "analyze / spectrogram -> numeric and visual 'listening': find music leaks, footsteps, gaps",
+            "variant create --recipe -> a candidate (review mix + 48 kHz WAV + MP4); make 2-5 that differ meaningfully",
+            "review -> opens the app so the human compares candidates against the video and picks one",
+            "variant list -> read status / reviewerNote back; iterate on the picked recipe if asked",
+        ],
+        "recipe": RECIPE_SCHEMA, "variantStatuses": list(STATUSES), "commands": commands})
+
+
+def cmd_review(a):
+    import os
+    import subprocess
+    from pathlib import Path
+    p = _project(a.project)
+    candidates = [os.environ.get("STEMZ_APP"), str(Path(__file__).resolve().parents[3] / "build" / "Stemz.app"),
+                  "/Applications/Stemz.app", str(Path.home() / "Applications" / "Stemz.app")]
+    app = next((c for c in candidates if c and Path(c).is_dir()), None)
+    if not app:
+        raise RuntimeError("Stemz.app not found (set STEMZ_APP or run scripts/build_app.sh)")
+    subprocess.run(["open", "-a", app, str(p.root)], check=True)
+    events.result("review", {"app": app, "project": str(p.root), "variants": len(p.data.get("variants", []))})
+
+
 def cmd_models(a):
     if a.models_cmd == "list":
         events.result("models", {"modelsDir": str(models.models_dir()), "models": models.inventory()})
@@ -161,6 +251,48 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--start", type=float); s.add_argument("--end", type=float)
     s.add_argument("--fade", type=float, default=0.25); s.add_argument("--name")
     s.set_defaults(fn=cmd_window, offline=True)
+
+    s = sub.add_parser("gain", help="Copy of a track with --db applied between --start and --end (smooth edges)")
+    s.add_argument("project"); s.add_argument("track_id")
+    s.add_argument("--start", type=float, required=True); s.add_argument("--end", type=float, required=True)
+    s.add_argument("--db", type=float, required=True); s.add_argument("--fade", type=float, default=0.05); s.add_argument("--name")
+    s.set_defaults(fn=cmd_gain, offline=True)
+
+    s = sub.add_parser("variant", help="Candidates for review: render a recipe, list, set status/notes")
+    vs = s.add_subparsers(dest="variant_cmd", required=True)
+    v = vs.add_parser("create", help="Render a recipe (inline JSON, file path or '-') into a candidate")
+    v.add_argument("project"); v.add_argument("--recipe", required=True); v.add_argument("--name"); v.add_argument("--note")
+    v.add_argument("--no-deliverables", action="store_true", help="Only the review mix (skip 48 kHz WAV / MP4)")
+    v.set_defaults(fn=cmd_variant, offline=True)
+    v = vs.add_parser("list", help="All candidates with status and reviewer notes")
+    v.add_argument("project"); v.add_argument("--full", action="store_true"); v.set_defaults(fn=cmd_variant, offline=True)
+    v = vs.add_parser("show", help="One candidate in full (recipe, tracks, files)")
+    v.add_argument("project"); v.add_argument("variant_id"); v.set_defaults(fn=cmd_variant, offline=True)
+    v = vs.add_parser("set", help="Change status / notes / name of a candidate")
+    v.add_argument("project"); v.add_argument("variant_id")
+    v.add_argument("--status", choices=["candidate", "picked", "rejected"])
+    v.add_argument("--note", help="Agent's description"); v.add_argument("--reviewer-note", help="Reviewer's feedback")
+    v.add_argument("--name"); v.set_defaults(fn=cmd_variant, offline=True)
+    v = vs.add_parser("rm", help="Remove a candidate from the project (files are kept)")
+    v.add_argument("project"); v.add_argument("variant_id"); v.set_defaults(fn=cmd_variant, offline=True)
+
+    s = sub.add_parser("analyze", help="Numeric listening: loudness, tonality (music-ness) and onsets per track or variant")
+    s.add_argument("project"); s.add_argument("--tracks", help="Comma-separated track or variant ids (default: all tracks)")
+    s.add_argument("--regions", help="Summaries over ranges, e.g. '0-8.35,8.35-end'")
+    s.add_argument("--hop", type=float, default=0.1, help="Timeline resolution in seconds")
+    s.add_argument("--no-timeline", action="store_true", help="Only region summaries and onsets")
+    s.set_defaults(fn=cmd_analyze, offline=True)
+
+    s = sub.add_parser("spectrogram", help="PNG spectrogram of tracks/variants stacked on one time axis")
+    s.add_argument("project"); s.add_argument("--tracks", required=True, help="Comma-separated track or variant ids")
+    s.add_argument("--out"); s.add_argument("--start", type=float); s.add_argument("--end", type=float)
+    s.set_defaults(fn=cmd_spectrogram, offline=True)
+
+    s = sub.add_parser("describe", help="Machine-readable catalog of commands, recipe ops and the agent workflow")
+    s.set_defaults(fn=cmd_describe, offline=True)
+
+    s = sub.add_parser("review", help="Open the project in the Stemz app for review")
+    s.add_argument("project"); s.set_defaults(fn=cmd_review, offline=True)
 
     s = sub.add_parser("models", help="Model inventory and downloads")
     ms = s.add_subparsers(dest="models_cmd", required=True)

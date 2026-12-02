@@ -8,6 +8,7 @@ license = { text = "Proprietary (all rights reserved) — third-party components
 dependencies = [
     "numpy<2",
     "soundfile>=0.12",
+    "matplotlib>=3.8",
 ]
 
 [project.optional-dependencies]
