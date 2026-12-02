@@ -1,5 +1,5 @@
 import AVFoundation
-import ChannelzCore
+import StemzCore
 import Foundation
 
 /// Sample-synchronised multitrack playback: one AVAudioPlayerNode per track, all started at the

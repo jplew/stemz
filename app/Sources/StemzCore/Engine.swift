@@ -1,6 +1,6 @@
 import Foundation
 
-/// One JSON Lines event from `channelz-engine`.
+/// One JSON Lines event from `stemz`.
 public enum EngineEvent: Equatable, Sendable {
     case stage(name: String, message: String)
     case progress(stage: String, fraction: Double)
@@ -61,21 +61,21 @@ public final class EngineClient: @unchecked Sendable {
 
     public init(executable: URL) { self.executable = executable }
 
-    /// Search order: $CHANNELZ_ENGINE, a bundled engine in the app's Resources, the path recorded at
+    /// Search order: $STEMZ_ENGINE, a bundled engine in the app's Resources, the path recorded at
     /// build time (`engine-path.txt` in Resources), then repo checkouts above the running binary.
     public static func locate(bundle: Bundle = .main, environment: [String: String] = ProcessInfo.processInfo.environment) -> EngineClient? {
         let fm = FileManager.default
         var candidates: [URL] = []
-        if let env = environment["CHANNELZ_ENGINE"] { candidates.append(URL(fileURLWithPath: env)) }
+        if let env = environment["STEMZ_ENGINE"] { candidates.append(URL(fileURLWithPath: env)) }
         if let res = bundle.resourceURL {
-            candidates.append(res.appendingPathComponent("engine/bin/channelz-engine"))
+            candidates.append(res.appendingPathComponent("engine/bin/stemz"))
             if let txt = try? String(contentsOf: res.appendingPathComponent("engine-path.txt"), encoding: .utf8) {
                 candidates.append(URL(fileURLWithPath: txt.trimmingCharacters(in: .whitespacesAndNewlines)))
             }
         }
         var dir = bundle.bundleURL
         for _ in 0..<8 {
-            candidates.append(dir.appendingPathComponent("engine/.venv/bin/channelz-engine"))
+            candidates.append(dir.appendingPathComponent("engine/.venv/bin/stemz"))
             dir = dir.deletingLastPathComponent()
         }
         return candidates.first { fm.isExecutableFile(atPath: $0.path) }.map(EngineClient.init(executable:))

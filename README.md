@@ -1,4 +1,4 @@
-# Channelz
+# Stemz
 
 A local-first macOS workstation that splits the audio of a video into editable, synchronised layers (music, percussive/effects,
 dialogue), so you can audition them, fix them and export them. Nothing leaves your Mac.
@@ -29,9 +29,9 @@ The Phase 0 spike is done and the Phase 1 MVP works end to end:
 
 | Path | What |
 |---|---|
-| `engine/` | Python engine (`channelz-engine` CLI, JSON Lines events). See `engine/README.md`. |
-| `app/` | SwiftUI app (SwiftPM). `ChannelzCore` is the tested logic; `Channelz` is the UI. |
-| `scripts/build_app.sh` | Builds `build/Channelz.app`. |
+| `engine/` | Python engine (`stemz` CLI, JSON Lines events). See `engine/README.md`. |
+| `app/` | SwiftUI app (SwiftPM). `StemzCore` is the tested logic; `Stemz` is the UI. |
+| `scripts/build_app.sh` | Builds `build/Stemz.app`. |
 | `docs/` | `phase0-findings.md` and the decision records in `decisions/` |
 | `experiments/` | Phase 0 scripts. Media and outputs are gitignored. |
 | `research/` | Sound-post strategy report for GLY |
@@ -39,9 +39,9 @@ The Phase 0 spike is done and the Phase 1 MVP works end to end:
 ## Build and run
 
 ```sh
-cd engine && uv sync --extra demucs && uv run channelz-engine models fetch htdemucs && cd ..
-scripts/build_app.sh && open build/Channelz.app
-# or: build/Channelz.app/Contents/MacOS/Channelz --open path/to/clip.mp4
+cd engine && uv sync --extra demucs && uv run stemz models fetch htdemucs && cd ..
+scripts/build_app.sh && open build/Stemz.app
+# or: build/Stemz.app/Contents/MacOS/Stemz --open path/to/clip.mp4
 ```
 
 Tests: `cd engine && uv run pytest -q` (21 tests) and `cd app && swift test` (11 tests).

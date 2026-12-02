@@ -1,6 +1,6 @@
 """Media probing and preparation via FFmpeg.
 
-Channelz keeps the source file read-only and works on a decoded internal representation:
+Stemz keeps the source file read-only and works on a decoded internal representation:
 stereo, 44.1 kHz, 32-bit float WAV. Every generated track uses the same sample rate and
 starts at frame 0 of the working audio, so alignment to the source is a frame count.
 """
@@ -24,8 +24,8 @@ class MediaError(RuntimeError):
 
 
 def ffmpeg_bin(name: str = "ffmpeg") -> str:
-    """Locate ffmpeg/ffprobe. CHANNELZ_FFMPEG_DIR wins (bundled builds), then PATH, then Homebrew."""
-    override = os.environ.get("CHANNELZ_FFMPEG_DIR")
+    """Locate ffmpeg/ffprobe. STEMZ_FFMPEG_DIR wins (bundled builds), then PATH, then Homebrew."""
+    override = os.environ.get("STEMZ_FFMPEG_DIR")
     candidates = []
     if override:
         candidates.append(Path(override) / name)
@@ -36,7 +36,7 @@ def ffmpeg_bin(name: str = "ffmpeg") -> str:
     for c in candidates:
         if c.is_file() and os.access(c, os.X_OK):
             return str(c)
-    raise MediaError(f"{name} not found. Install FFmpeg (brew install ffmpeg) or set CHANNELZ_FFMPEG_DIR.")
+    raise MediaError(f"{name} not found. Install FFmpeg (brew install ffmpeg) or set STEMZ_FFMPEG_DIR.")
 
 
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:

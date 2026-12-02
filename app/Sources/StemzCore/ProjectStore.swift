@@ -7,7 +7,7 @@ public enum ProjectStoreError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notAProject(let u): "Not a Channelz project: \(u.path)"
+        case .notAProject(let u): "Not a Stemz project: \(u.path)"
         case .unsupportedSchema(let v): "Unsupported project schema v\(v)"
         case .unknownTrack(let id): "No track \(id)"
         }
@@ -58,7 +58,7 @@ public struct ProjectStore: Sendable {
         return try load()
     }
 
-    /// Projects are folders with a `.channelz` suffix containing a manifest.
+    /// Projects are folders with a `.stemz` suffix containing a manifest.
     public static func isProject(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.appendingPathComponent(manifestName).path)
     }

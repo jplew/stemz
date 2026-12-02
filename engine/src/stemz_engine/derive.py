@@ -26,7 +26,7 @@ def _read(project: Project, track: dict) -> np.ndarray:
 
 def _register(project: Project, op: str, params: dict, audio: np.ndarray, *, name: str, category: str,
               source: dict) -> dict:
-    run = project.begin_run("derive", {"name": op, "family": "channelz-derive"},
+    run = project.begin_run("derive", {"name": op, "family": "stemz-derive"},
                              params | {"sourceTrackId": source["id"]})
     try:
         rel = f"{run['outputDir']}/{op}.wav"

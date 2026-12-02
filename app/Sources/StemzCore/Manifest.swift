@@ -1,6 +1,6 @@
 import Foundation
 
-/// Typed view of a project's `project.json` (schema v1, written by channelz-engine).
+/// Typed view of a project's `project.json` (schema v1, written by stemz).
 /// Decoding is lenient: unknown fields are ignored so the engine can add data without breaking the app.
 public struct ProjectManifest: Codable, Equatable, Sendable {
     public var schemaVersion: Int

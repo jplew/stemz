@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct ChannelzApp: App {
+struct StemzApp: App {
     @State private var model = AppModel()
 
     init() {
@@ -12,7 +12,7 @@ struct ChannelzApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Channelz") {
+        WindowGroup("Stemz") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 1000, minHeight: 640)

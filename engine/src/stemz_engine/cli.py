@@ -1,4 +1,4 @@
-"""`channelz-engine` command line.
+"""`stemz` command line.
 
 Every command prints JSON Lines on stdout (see events.py) ending in one `result` or `error`
 event, and exits non-zero on failure. Processing commands enforce offline mode; only
@@ -109,15 +109,15 @@ def cmd_models(a):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="channelz-engine", description="Channelz local media engine")
-    ap.add_argument("--version", action="version", version=f"channelz-engine {__version__}")
+    ap = argparse.ArgumentParser(prog="stemz", description="Stemz local media engine")
+    ap.add_argument("--version", action="version", version=f"stemz {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("probe", help="Inspect a media file")
     s.add_argument("file"); s.set_defaults(fn=cmd_probe, offline=True)
 
     s = sub.add_parser("create", help="Create a project from a media file")
-    s.add_argument("source"); s.add_argument("--project", help="Project directory (default: <source>.channelz next to source)")
+    s.add_argument("source"); s.add_argument("--project", help="Project directory (default: <source>.stemz next to source)")
     s.add_argument("--name"); s.set_defaults(fn=cmd_create, offline=True)
 
     s = sub.add_parser("info", help="Show a project")

@@ -1,16 +1,16 @@
 import AVFoundation
 import XCTest
-@testable import ChannelzCore
+@testable import StemzCore
 
 final class CoreTests: XCTestCase {
     var tmp: URL!
 
     override func setUpWithError() throws {
-        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("channelz-tests-\(UUID().uuidString)")
+        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("stemz-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
     }
 
-    // A manifest shaped exactly like channelz-engine writes it, including fields the app doesn't model.
+    // A manifest shaped exactly like stemz writes it, including fields the app doesn't model.
     static let manifestJSON = """
     {
       "schemaVersion": 1, "id": "prj_1", "name": "clip", "createdAt": "2026-12-02T00:00:00+00:00",
@@ -40,7 +40,7 @@ final class CoreTests: XCTestCase {
     """
 
     func writeProject() throws -> ProjectStore {
-        let root = tmp.appendingPathComponent("clip.channelz")
+        let root = tmp.appendingPathComponent("clip.stemz")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Self.manifestJSON.data(using: .utf8)!.write(to: root.appendingPathComponent("project.json"))
         return ProjectStore(root: root)

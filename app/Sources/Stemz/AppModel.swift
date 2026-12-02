@@ -1,6 +1,6 @@
 import AppKit
 import AVFoundation
-import ChannelzCore
+import StemzCore
 import Foundation
 import Observation
 
@@ -66,10 +66,10 @@ final class AppModel {
     init() {
         engine = EngineClient.locate()
         if engine == nil {
-            errorMessage = "Channelz engine not found. Set CHANNELZ_ENGINE or run `uv sync --extra demucs` in engine/."
+            errorMessage = "Stemz engine not found. Set STEMZ_ENGINE or run `uv sync --extra demucs` in engine/."
         }
         Task { await refreshModels() }
-        // `Channelz --open <project-or-media>` opens on launch (automation and pipeline hand-off).
+        // `Stemz --open <project-or-media>` opens on launch (automation and pipeline hand-off).
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--open"), i + 1 < args.count {
             let url = URL(fileURLWithPath: args[i + 1])
@@ -107,7 +107,7 @@ final class AppModel {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.movie, .audio, .mpeg4Movie, .quickTimeMovie, .mp3, .wav, .aiff]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a video or audio file. Channelz never modifies the original."
+        panel.message = "Choose a video or audio file. Stemz never modifies the original."
         if panel.runModal() == .OK, let url = panel.url { importMedia(url) }
     }
 
@@ -115,7 +115,7 @@ final class AppModel {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.message = "Choose a .channelz project folder"
+        panel.message = "Choose a .stemz project folder"
         panel.directoryURL = Self.projectsFolder
         if panel.runModal() == .OK, let url = panel.url { openProject(url) }
     }
@@ -125,19 +125,19 @@ final class AppModel {
     }
 
     static var projectsFolder: URL {
-        if let override = ProcessInfo.processInfo.environment["CHANNELZ_PROJECTS_DIR"] {
+        if let override = ProcessInfo.processInfo.environment["STEMZ_PROJECTS_DIR"] {
             return URL(fileURLWithPath: override, isDirectory: true)
         }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return docs.appendingPathComponent("Channelz Projects", isDirectory: true)
+        return docs.appendingPathComponent("Stemz Projects", isDirectory: true)
     }
 
     private func uniqueProjectURL(for media: URL) -> URL {
         let base = media.deletingPathExtension().lastPathComponent
-        var candidate = Self.projectsFolder.appendingPathComponent("\(base).channelz")
+        var candidate = Self.projectsFolder.appendingPathComponent("\(base).stemz")
         var n = 2
         while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = Self.projectsFolder.appendingPathComponent("\(base) \(n).channelz"); n += 1
+            candidate = Self.projectsFolder.appendingPathComponent("\(base) \(n).stemz"); n += 1
         }
         return candidate
     }

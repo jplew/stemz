@@ -34,42 +34,6 @@ wheels = [
 ]
 
 [[package]]
-name = "channelz-engine"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "numpy", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-    { name = "soundfile", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-]
-
-[package.optional-dependencies]
-demucs = [
-    { name = "demucs", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-    { name = "huggingface-hub", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-    { name = "torch", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-    { name = "torchaudio", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "demucs", marker = "extra == 'demucs'", specifier = "==4.1.0" },
-    { name = "huggingface-hub", marker = "extra == 'demucs'", specifier = ">=0.24" },
-    { name = "numpy", specifier = "<2" },
-    { name = "soundfile", specifier = ">=0.12" },
-    { name = "torch", marker = "extra == 'demucs'", specifier = "==2.5.1" },
-    { name = "torchaudio", marker = "extra == 'demucs'", specifier = "==2.5.1" },
-]
-provides-extras = ["demucs"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8" }]
-
-[[package]]
 name = "click"
 version = "8.5.1"
 source = { registry = "https://pypi.org/simple" }
@@ -371,6 +335,42 @@ sdist = { url = "https://files.pythonhosted.org/packages/b7/94/0957f866030d6071b
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6c/4c/cda94a813ef7f41bdb241577b7b51e453b59b8b20b184f6bd73ee2f3bdb8/sphn-0.2.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:a2238bcb66c21322ddc4a9308d7fbd4903175951ee4357cad8056c5e371e447f", size = 1755729, upload-time = "2026-01-07T12:00:26.067Z" },
 ]
+
+[[package]]
+name = "stemz-engine"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "numpy", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+    { name = "soundfile", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+]
+
+[package.optional-dependencies]
+demucs = [
+    { name = "demucs", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+    { name = "huggingface-hub", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+    { name = "torch", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+    { name = "torchaudio", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "demucs", marker = "extra == 'demucs'", specifier = "==4.1.0" },
+    { name = "huggingface-hub", marker = "extra == 'demucs'", specifier = ">=0.24" },
+    { name = "numpy", specifier = "<2" },
+    { name = "soundfile", specifier = ">=0.12" },
+    { name = "torch", marker = "extra == 'demucs'", specifier = "==2.5.1" },
+    { name = "torchaudio", marker = "extra == 'demucs'", specifier = "==2.5.1" },
+]
+provides-extras = ["demucs"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "sympy"

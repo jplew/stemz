@@ -26,7 +26,7 @@ def _is_local_family(sock: socket.socket) -> bool:
 
 
 def _blocked(*_args, **_kwargs):
-    raise NetworkBlockedError("Channelz is running offline: network access is disabled for processing")
+    raise NetworkBlockedError("Stemz is running offline: network access is disabled for processing")
 
 
 def _guarded_connect(self, address):

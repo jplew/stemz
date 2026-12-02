@@ -7,7 +7,7 @@ experiments/envs/*/.venv/
 experiments/pyproject.toml
 experiments/uv.lock
 experiments/.venv/
-*.channelz/
+*.stemz/
 models/
 .venv/
 __pycache__/

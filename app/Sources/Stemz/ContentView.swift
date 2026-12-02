@@ -1,4 +1,4 @@
-import ChannelzCore
+import StemzCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -23,7 +23,7 @@ struct ContentView: View {
             if let job = model.job { JobBar(job: job) }
         }
         .toolbar { toolbar }
-        .navigationTitle(model.project?.name ?? "Channelz")
+        .navigationTitle(model.project?.name ?? "Stemz")
         .navigationSubtitle(model.project.map { "\($0.source.fileName) · \(Timecode.format($0.durationSec))" } ?? "")
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, !model.isBusy else { return false }
@@ -32,7 +32,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showExport) { ExportSheet() }
         .sheet(item: $model.deriveRequest) { req in DeriveSheet(request: req) }
-        .alert("Channelz", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Stemz", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
@@ -80,7 +80,7 @@ struct WelcomeView: View {
                 .font(.system(size: 56, weight: .light))
                 .foregroundStyle(.secondary)
             Text("Drop a video or audio file").font(.title2.weight(.semibold))
-            Text("Channelz separates it into music, percussive/effects and dialogue layers on this Mac.\nThe original file is never modified and nothing is uploaded.")
+            Text("Stemz separates it into music, percussive/effects and dialogue layers on this Mac.\nThe original file is never modified and nothing is uploaded.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             HStack {
