@@ -50,7 +50,7 @@ Requirements: Apple Silicon, macOS 14 or later, Xcode 16 or later, `uv`, and FFm
 
 ## Next
 
-1. A second model adapter for dialogue/music/effects (DnR v3 / Banquet) or prompted separation (SAM Audio), to keep ambience when
-   removing music.
-2. Phase 2: regions, clip trimming, multi-clip sequences, and an "extend ambience from a clean region" tool.
+1. Prompted separation (Meta SAM Audio) as the second model adapter. BandIt Plus (DnR) was tested and failed on GLY clips; see
+   `docs/phase0-findings.md`.
+2. Phase 2: drawing regions on the waveform (instead of typing times), clip trimming and multi-clip sequences.
 3. Phase 4: bundled Python runtime, signing and notarization, and resolving the weights licence (see ADR 0001).
