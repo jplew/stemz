@@ -6,6 +6,8 @@ public struct WaveformPeaks: Sendable, Equatable {
     public var mins: [Float]
     public var maxs: [Float]
     public var duration: Double
+    /// RMS level over every sample of every channel, in dBFS (same definition as the engine).
+    public var rmsDb: Double = -.infinity
 
     public static let empty = WaveformPeaks(mins: [], maxs: [], duration: 0)
 
@@ -24,6 +26,7 @@ public struct WaveformPeaks: Sendable, Equatable {
         var frame = 0
         var bucketMin: Float = .greatestFiniteMagnitude, bucketMax: Float = -.greatestFiniteMagnitude
         var inBucket = 0, bucketIdx = 0
+        var sumSq: Double = 0
         while frame < total {
             try file.read(into: buf, frameCount: blockFrames)
             let got = Int(buf.frameLength)
@@ -31,7 +34,7 @@ public struct WaveformPeaks: Sendable, Equatable {
             guard let data = buf.floatChannelData else { break }
             for i in 0..<got {
                 var v: Float = 0
-                for c in 0..<channels { v += data[c][i] }
+                for c in 0..<channels { let s = data[c][i]; v += s; sumSq += Double(s * s) }
                 v /= Float(channels)
                 bucketMin = min(bucketMin, v); bucketMax = max(bucketMax, v)
                 inBucket += 1
@@ -44,7 +47,9 @@ public struct WaveformPeaks: Sendable, Equatable {
             frame += got
         }
         if inBucket > 0, bucketIdx < n { mins[bucketIdx] = bucketMin; maxs[bucketIdx] = bucketMax }
-        return WaveformPeaks(mins: mins, maxs: maxs, duration: Double(total) / file.processingFormat.sampleRate)
+        let rms = (sumSq / Double(max(1, frame * channels))).squareRoot()
+        return WaveformPeaks(mins: mins, maxs: maxs, duration: Double(total) / file.processingFormat.sampleRate,
+                             rmsDb: rms > 0 ? 20 * log10(rms) : -.infinity)
     }
 
     /// Peak level in dBFS across the whole file (for display).

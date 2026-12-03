@@ -1,16 +1,16 @@
 import AVFoundation
 import XCTest
-@testable import ChannelzCore
+@testable import StemzCore
 
 final class CoreTests: XCTestCase {
     var tmp: URL!
 
     override func setUpWithError() throws {
-        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("channelz-tests-\(UUID().uuidString)")
+        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("stemz-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
     }
 
-    // A manifest shaped exactly like channelz-engine writes it, including fields the app doesn't model.
+    // A manifest shaped exactly like stemz writes it, including fields the app doesn't model.
     static let manifestJSON = """
     {
       "schemaVersion": 1, "id": "prj_1", "name": "clip", "createdAt": "2026-12-02T00:00:00+00:00",
@@ -40,7 +40,7 @@ final class CoreTests: XCTestCase {
     """
 
     func writeProject() throws -> ProjectStore {
-        let root = tmp.appendingPathComponent("clip.channelz")
+        let root = tmp.appendingPathComponent("clip.stemz")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Self.manifestJSON.data(using: .utf8)!.write(to: root.appendingPathComponent("project.json"))
         return ProjectStore(root: root)
@@ -175,6 +175,29 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(peaks.duration, 1.0, accuracy: 1e-6)
         XCTAssertEqual(Double(peaks.maxs.max()!), 0.5, accuracy: 0.01)
         XCTAssertEqual(peaks.peakDb, 20 * log10(0.5), accuracy: 0.2)
+        XCTAssertEqual(peaks.rmsDb, 20 * log10(0.5 / 2.0.squareRoot()), accuracy: 0.05)  // sine RMS = A/√2
+    }
+
+    func testDecodesVariantsWithListenRanges() throws {
+        var obj = try JSONSerialization.jsonObject(with: Self.manifestJSON.data(using: .utf8)!) as! [String: Any]
+        obj["variants"] = [[
+            "id": "var_1", "name": "Duck", "note": "quieter leak", "status": "picked", "createdAt": "t",
+            "recipe": ["steps": [], "mix": [["track": "a"]],
+                       "listen": [["start": 8.4, "end": 9.5, "label": "leak"], ["start": 3, "end": 1]]],
+            "stepTracks": ["a": "trk_a"], "mix": [["trackId": "trk_a", "gainDb": 0]],
+            "review": ["path": "variants/var_1/review.wav", "sampleRate": 44100, "frames": 179078, "rmsDb": -43.0, "peakDb": -19.5],
+            "files": [["path": "/x/a.wav", "kind": "audio", "ok": true], ["path": "/x/a.mp4", "kind": "video", "ok": true]],
+            "reviewerNote": NSNull(),
+        ]]
+        let data = try JSONSerialization.data(withJSONObject: obj)
+        let m = try JSONDecoder().decode(ProjectManifest.self, from: data)
+        let v = try XCTUnwrap(m.variants?.first)
+        XCTAssertTrue(v.isPicked)
+        XCTAssertEqual(v.review.rmsDb, -43.0)
+        XCTAssertEqual(v.files?.map(\.kind), ["audio", "video"])
+        XCTAssertEqual(v.listen, [.init(start: 8.4, end: 9.5, label: "leak")])  // the inverted range is dropped
+        // Projects without variants (older engine) still decode.
+        XCTAssertNil(try writeProject().load().variants)
     }
 
     func testTimecode() {

@@ -1,6 +1,6 @@
 """Music source separation (Demucs) on a project's working audio.
 
-Weights are loaded directly from the Channelz model directory (safetensors + bag yaml), so no
+Weights are loaded directly from the Stemz model directory (safetensors + bag yaml), so no
 HuggingFace or network call happens during processing. Results are cached: re-running with
 the same model and settings reuses the finished run.
 """

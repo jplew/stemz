@@ -1,10 +1,10 @@
 """Model inventory and storage.
 
-Every model Channelz can run is listed here with its provenance and licence status, so the
+Every model Stemz can run is listed here with its provenance and licence status, so the
 app can show a model inventory and releases can document exactly what they ship.
 
-Weights live in a Channelz-managed directory (not the user's global caches):
-    $CHANNELZ_MODELS_DIR, default ~/Library/Application Support/Channelz/models
+Weights live in a Stemz-managed directory (not the user's global caches):
+    $STEMZ_MODELS_DIR, default ~/Library/Application Support/Stemz/models
 The only code path that touches the network is `fetch()`, invoked explicitly by the user.
 """
 from __future__ import annotations
@@ -90,8 +90,8 @@ DEFAULT_MODEL = "htdemucs"
 
 
 def models_dir() -> Path:
-    env = os.environ.get("CHANNELZ_MODELS_DIR")
-    base = Path(env) if env else Path.home() / "Library" / "Application Support" / "Channelz" / "models"
+    env = os.environ.get("STEMZ_MODELS_DIR")
+    base = Path(env) if env else Path.home() / "Library" / "Application Support" / "Stemz" / "models"
     return base
 
 
@@ -152,5 +152,5 @@ def snapshot_path(name: str) -> Path:
     snap = _snapshot_dir(spec)
     if not snap or not is_installed(spec):
         raise FileNotFoundError(
-            f"Model '{name}' is not installed. Run `channelz-engine models fetch {name}` (requires network once).")
+            f"Model '{name}' is not installed. Run `stemz models fetch {name}` (requires network once).")
     return snap

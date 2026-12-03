@@ -1,4 +1,4 @@
-import ChannelzCore
+import StemzCore
 import SwiftUI
 
 struct InspectorView: View {
@@ -59,7 +59,7 @@ struct InspectorView: View {
                             } else {
                                 Button("Download \(m.sizeMB) MB") { model.downloadModel(m.name) }
                                     .controlSize(.small).disabled(model.isBusy)
-                                    .help("Downloads the weights once from HuggingFace. This is the only network access Channelz makes.")
+                                    .help("Downloads the weights once from HuggingFace. This is the only network access Stemz makes.")
                             }
                         }
                         Text(m.notes).font(.caption).foregroundStyle(.secondary)

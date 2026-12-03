@@ -1,6 +1,6 @@
 import Foundation
 
-/// Typed view of a project's `project.json` (schema v1, written by channelz-engine).
+/// Typed view of a project's `project.json` (schema v1, written by stemz).
 /// Decoding is lenient: unknown fields are ignored so the engine can add data without breaking the app.
 public struct ProjectManifest: Codable, Equatable, Sendable {
     public var schemaVersion: Int
@@ -14,6 +14,49 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
     public var runs: [Run]
     public var tracks: [Track]
     public var exports: [ExportRecord]?
+    public var variants: [Variant]?
+
+    /// A candidate proposed by an agent (or person): a rendered recipe awaiting review.
+    public struct Variant: Codable, Equatable, Identifiable, Sendable {
+        public var id: String
+        public var name: String
+        public var note: String?
+        public var status: String
+        public var createdAt: String
+        public var recipe: JSONValue?
+        public var review: Review
+        public var files: [FileRef]?
+        public var reviewerNote: String?
+
+        public struct Review: Codable, Equatable, Sendable {
+            public var path: String
+            public var rmsDb: Double?
+            public var peakDb: Double?
+        }
+
+        public struct FileRef: Codable, Equatable, Sendable {
+            public var path: String
+            public var kind: String?
+        }
+
+        /// Time ranges the agent asks the reviewer to focus on (`recipe.listen`).
+        public struct ListenRange: Equatable, Sendable, Hashable {
+            public var start: Double
+            public var end: Double
+            public var label: String?
+        }
+
+        public var listen: [ListenRange] {
+            guard case .array(let items)? = recipe?["listen"] else { return [] }
+            return items.compactMap { item in
+                guard let s = item["start"]?.doubleValue, let e = item["end"]?.doubleValue, e > s else { return nil }
+                return ListenRange(start: s, end: e, label: item["label"]?.stringValue)
+            }
+        }
+
+        public var isPicked: Bool { status == "picked" }
+        public var isRejected: Bool { status == "rejected" }
+    }
 
     public struct Source: Codable, Equatable, Sendable {
         public var path: String
@@ -148,6 +191,11 @@ public enum JSONValue: Codable, Equatable, Sendable {
 
     public subscript(key: String) -> JSONValue? {
         if case .object(let o) = self { return o[key] }
+        return nil
+    }
+
+    public var doubleValue: Double? {
+        if case .number(let n) = self { return n }
         return nil
     }
 

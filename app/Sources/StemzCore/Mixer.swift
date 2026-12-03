@@ -38,7 +38,7 @@ public enum Mixer {
         return linearGain(db: s.gainDb)
     }
 
-    /// `--overrides` JSON for `channelz-engine export` so an export matches what the user hears.
+    /// `--overrides` JSON for `stemz export` so an export matches what the user hears.
     public static func overridesJSON(_ states: [String: ChannelState]) throws -> String {
         var dict: [String: [String: Any]] = [:]
         for (id, s) in states { dict[id] = ["gainDb": s.gainDb, "muted": s.muted, "solo": s.solo] }

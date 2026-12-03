@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from channelz_engine.derive import ambience_bed, loop_region, time_window, window_envelope
-from channelz_engine.project import Project, ProjectError
-from channelz_engine.verify import verify
+from stemz_engine.derive import ambience_bed, loop_region, time_window, window_envelope
+from stemz_engine.project import Project, ProjectError
+from stemz_engine.verify import verify
 
 
 def test_window_envelopes_are_complementary_power():
@@ -30,7 +30,7 @@ def test_loop_region_length_and_seams():
 
 
 def test_bed_and_window_tracks_are_aligned_and_recorded(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "d.channelz")
+    p = Project.create(clip, tmp_path / "d.stemz")
     src = p.data["tracks"][0]
     bed = ambience_bed(p, src["id"], 0.5, 1.5, crossfade_sec=0.2)
     win = time_window(p, src["id"], None, 1.0, fade_sec=0.1)
@@ -47,7 +47,7 @@ def test_bed_and_window_tracks_are_aligned_and_recorded(clip, tmp_path):
 
 
 def test_bed_rejects_bad_regions(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "e.channelz")
+    p = Project.create(clip, tmp_path / "e.stemz")
     tid = p.data["tracks"][0]["id"]
     with pytest.raises(ProjectError):
         ambience_bed(p, tid, 2.0, 1.0)

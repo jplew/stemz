@@ -1,8 +1,8 @@
-"""Channelz project folders and the `project.json` manifest.
+"""Stemz project folders and the `project.json` manifest.
 
-Layout of a project (a directory ending in `.channelz`):
+Layout of a project (a directory ending in `.stemz`):
 
-    MyClip.channelz/
+    MyClip.stemz/
       project.json          manifest (schema below), rewritten atomically
       working/source.wav    decoded working audio (float32 stereo 44.1 kHz)
       runs/<run-id>/*.wav   outputs of one processing run (never modified after the run)
@@ -27,7 +27,7 @@ from . import SCHEMA_VERSION, __version__
 from .media import WORKING_SAMPLE_RATE, ProbeResult, extract_working_audio, probe, sha256_file
 
 MANIFEST = "project.json"
-PROJECT_SUFFIX = ".channelz"
+PROJECT_SUFFIX = ".stemz"
 
 
 class ProjectError(RuntimeError):
@@ -78,7 +78,7 @@ class Project:
         root = Path(root)
         mp = root / MANIFEST
         if not mp.is_file():
-            raise ProjectError(f"Not a Channelz project (missing {MANIFEST}): {root}")
+            raise ProjectError(f"Not a Stemz project (missing {MANIFEST}): {root}")
         data = json.loads(mp.read_text())
         if data.get("schemaVersion") != SCHEMA_VERSION:
             raise ProjectError(f"Unsupported project schema {data.get('schemaVersion')} (expected {SCHEMA_VERSION})")

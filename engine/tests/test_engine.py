@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from channelz_engine import models, offline
-from channelz_engine.export import active_tracks, export
-from channelz_engine.media import probe, sha256_file
-from channelz_engine.project import Project, ProjectError
-from channelz_engine.verify import verify
+from stemz_engine import models, offline
+from stemz_engine.export import active_tracks, export
+from stemz_engine.media import probe, sha256_file
+from stemz_engine.project import Project, ProjectError
+from stemz_engine.verify import verify
 
 
 def test_probe_reads_streams(clip):
@@ -27,7 +27,7 @@ def test_probe_reads_streams(clip):
 
 def test_create_project_preserves_source_and_aligns(clip, tmp_path):
     before = sha256_file(clip)
-    p = Project.create(clip, tmp_path / "clip.channelz")
+    p = Project.create(clip, tmp_path / "clip.stemz")
     assert sha256_file(clip) == before, "source must never be modified"
     assert p.sample_rate == 44100
     assert abs(p.working_frames / p.sample_rate - 3.0) < 0.05
@@ -39,9 +39,9 @@ def test_create_project_preserves_source_and_aligns(clip, tmp_path):
 
 
 def test_create_refuses_overwrite(clip, tmp_path):
-    Project.create(clip, tmp_path / "x.channelz")
+    Project.create(clip, tmp_path / "x.stemz")
     with pytest.raises(ProjectError):
-        Project.create(clip, tmp_path / "x.channelz")
+        Project.create(clip, tmp_path / "x.stemz")
 
 
 def _fake_stems(p: Project) -> list[dict]:
@@ -67,7 +67,7 @@ def test_mute_solo_semantics():
 
 @pytest.mark.parametrize("fmt", ["wav", "flac", "aiff", "wav32f", "mp3"])
 def test_export_stems_verified(clip, tmp_path, fmt):
-    p = Project.create(clip, tmp_path / "c.channelz")
+    p = Project.create(clip, tmp_path / "c.stemz")
     tracks = _fake_stems(p)
     rec = export(p, track_ids=[t["id"] for t in tracks], mode="stems", fmt=fmt)
     assert rec["ok"], rec
@@ -77,7 +77,7 @@ def test_export_stems_verified(clip, tmp_path, fmt):
 
 
 def test_export_mix_sums_and_resamples(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "c.channelz")
+    p = Project.create(clip, tmp_path / "c.stemz")
     a, b = _fake_stems(p)
     rec = export(p, track_ids=[a["id"], b["id"]], mode="mix", fmt="wav32f")
     mix, _ = sf.read(rec["files"][0]["path"], always_2d=True)
@@ -88,7 +88,7 @@ def test_export_mix_sums_and_resamples(clip, tmp_path):
 
 
 def test_export_overrides_gain_and_mute(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "c.channelz")
+    p = Project.create(clip, tmp_path / "c.stemz")
     a, b = _fake_stems(p)
     ov = {a["id"]: {"gainDb": -6.0206, "muted": False}, b["id"]: {"muted": True}, "trk_source": {"muted": True}}
     rec = export(p, mode="mix", fmt="wav32f", overrides=ov)
@@ -99,7 +99,7 @@ def test_export_overrides_gain_and_mute(clip, tmp_path):
 
 
 def test_export_range_and_mux(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "c.channelz")
+    p = Project.create(clip, tmp_path / "c.stemz")
     a, _ = _fake_stems(p)
     rec = export(p, track_ids=[a["id"]], mode="mix", start_sec=1.0, end_sec=2.5, mux_video=True)
     assert rec["ok"], rec
@@ -109,7 +109,7 @@ def test_export_range_and_mux(clip, tmp_path):
 
 
 def test_track_edits_persist(clip, tmp_path):
-    p = Project.create(clip, tmp_path / "c.channelz")
+    p = Project.create(clip, tmp_path / "c.stemz")
     a, _ = _fake_stems(p)
     p.update_track(a["id"], name="Footsteps", category="effects", gainDb=-3.0)
     q = Project.load(p.root)
@@ -132,25 +132,25 @@ def test_offline_guard_blocks_network():
 
 def test_cli_emits_jsonl(clip, tmp_path):
     env = os.environ | {"PYTHONPATH": str(Path(__file__).parents[1] / "src")}
-    out = subprocess.run([sys.executable, "-m", "channelz_engine", "create", str(clip), "--project", str(tmp_path / "k.channelz")],
+    out = subprocess.run([sys.executable, "-m", "stemz_engine", "create", str(clip), "--project", str(tmp_path / "k.stemz")],
                          capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stderr
     lines = [json.loads(l) for l in out.stdout.splitlines()]
     assert lines[-1]["event"] == "result" and lines[-1]["command"] == "create"
-    bad = subprocess.run([sys.executable, "-m", "channelz_engine", "info", str(tmp_path / "nope")],
+    bad = subprocess.run([sys.executable, "-m", "stemz_engine", "info", str(tmp_path / "nope")],
                          capture_output=True, text=True, env=env)
     assert bad.returncode == 1 and json.loads(bad.stdout.splitlines()[-1])["event"] == "error"
 
 
 requires_htdemucs = pytest.mark.skipif(
-    not models.is_installed(models.get("htdemucs")), reason="htdemucs weights not installed (channelz-engine models fetch htdemucs)")
+    not models.is_installed(models.get("htdemucs")), reason="htdemucs weights not installed (stemz models fetch htdemucs)")
 
 
 @pytest.mark.models
 @requires_htdemucs
 def test_separate_offline_aligned_and_cached(clip, tmp_path):
-    from channelz_engine.separate import separate
-    p = Project.create(clip, tmp_path / "s.channelz")
+    from stemz_engine.separate import separate
+    p = Project.create(clip, tmp_path / "s.stemz")
     offline.enforce()  # separation must work with the network blocked
     res = separate(p, "htdemucs", shifts=1)
     assert not res["cached"]

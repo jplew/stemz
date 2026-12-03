@@ -1,5 +1,5 @@
 import AVKit
-import ChannelzCore
+import StemzCore
 import SwiftUI
 
 struct ProjectView: View {

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from channelz_engine import offline
-from channelz_engine.media import ffmpeg_bin
+from stemz_engine import offline
+from stemz_engine.media import ffmpeg_bin
 
 
 def make_clip(path: Path, *, seconds: float = 3.0, sr: int = 32000, video: bool = True) -> Path:
